@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ניהול כספי - עוסק פטור</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="מערכת לניהול קבלות, הפרשות מס הכנסה וביטוח לאומי לעוסק פטור" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="עוסק פטור" />
+
+  <!-- Dynamic Manifest & App Icon Injection for Desktop/Mobile PWA Installation -->
+  <script>
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0f172a"/>
+            <stop offset="100%" stop-color="#1e40af"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="112" fill="url(#g)"/>
+        <rect x="96" y="88" width="320" height="336" rx="32" fill="#ffffff" fill-opacity="0.12" stroke="#38bdf8" stroke-width="8"/>
+        <text x="256" y="295" font-family="Arial, sans-serif" font-weight="bold" font-size="180" fill="#34d399" text-anchor="middle">₪</text>
+        <circle cx="384" cy="128" r="24" fill="#fbbf24"/>
+      </svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+      const linkIcon = document.createElement('link');
+      linkIcon.rel = 'icon';
+      linkIcon.type = 'image/svg+xml';
+      linkIcon.href = iconUrl;
+      document.head.appendChild(linkIcon);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
+
+      const manifest = {
+        name: "ניהול כספי - עוסק פטור",
+        short_name: "עוסק פטור",
+        description: "ניהול קבלות, מס הכנסה וביטוח לאומי לעוסק פטור",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#f8fafc",
+        theme_color: "#0f172a",
+        dir: "rtl",
+        lang: "he",
+        icons: [
+          {
+            src: iconUrl,
+            sizes: "512x512",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = manifestUrl;
+      document.head.appendChild(manifestLink);
+    })();
+  </script>
+
+  <!-- Google Fonts: Heebo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-400 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-md">
+          ₪
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">ניהול כספי — עוסק פטור</h1>
+          <p class="text-xs text-slate-400">מעקב קבלות, מס הכנסה וביטוח לאומי (לצד עבודה כשכיר)</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Year Selector -->
+        <div class="flex items-center bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-700">
+          <label for="globalYearSelect" class="text-xs text-slate-400 ml-1.5">שנת מס:</label>
+          <select id="globalYearSelect" class="bg-transparent text-sm font-semibold text-white focus:outline-none cursor-pointer">
+          </select>
+        </div>
+
+        <!-- Install App Button (shown when browser supports install prompt or manual guide) -->
+        <button id="installHelpBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          <span>התקנה במחשב</span>
+        </button>
+
+        <!-- Settings Toggle Button -->
+        <button id="toggleSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition cursor-pointer">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>הגדרות מיסוי</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Sample Data Banner (Visible when sample data flag is active) -->
+    <div id="sampleDataBanner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-start gap-3">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-100 text-amber-700 shrink-0 mt-0.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+        <div>
+          <p class="text-sm font-bold text-amber-900">מוצגים כעת נתוני דוגמה להמחשה (מכבי, ברזילי, וולפסון ואחר)</p>
+          <p class="text-xs text-amber-700 mt-0.5">תוכל להתנסות במערכת ולאחר מכן למחוק את נתוני הדוגמה בלחיצה אחת כדי להתחיל להזין את הקבלות האמיתיות שלך.</p>
+        </div>
+      </div>
+      <button id="clearSampleDataBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm shrink-0 cursor-pointer">
+        מחק נתוני דוגמה והתחל מאפס
+      </button>
+    </div>
+
+    <!-- Collapsible Tax & Ceiling Settings Panel -->
+    <section id="settingsPanel" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-5 sm:p-6 transition-all">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">הגדרות אחוזי הפרשה ותקרת עוסק פטור</h2>
+          <p class="text-xs text-slate-500 mt-0.5">מכיוון שיש לך הכנסה עיקרית כשכיר, אחוזי המס השולי וביטוח לאומי נקבעים לפי מדרגת השכר שלך.</p>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" title="סגור הגדרות">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div>
+          <label for="settingIncomeTaxPct" class="block text-xs font-semibold text-slate-700 mb-1.5">אחוז הפרשה למס הכנסה (%)</label>
+          <input type="number" id="settingIncomeTaxPct" step="0.1" min="0" max="100" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">לדוגמה: 31% או 35% לפי מדרגת המס כשכיר</p>
+        </div>
+
+        <div>
+          <label for="settingBituachLeumiPct" class="block text-xs font-semibold text-slate-700 mb-1.5">אחוז הפרשה לביטוח לאומי (%)</label>
+          <input type="number" id="settingBituachLeumiPct" step="0.1" min="0" max="100" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">לדוגמה: 12% (או 18% מעל התקרה המופחתת)</p>
+        </div>
+
+        <div>
+          <label for="settingAnnualCeiling" class="block text-xs font-semibold text-slate-700 mb-1.5">תקרת עוסק פטור שנתית (₪)</label>
+          <input type="number" id="settingAnnualCeiling" step="100" min="1000" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">ברירת מחדל: 120,000 ₪ לשנה</p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="applyRetroactively" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4" />
+            <span>חשב מחדש גם על קבלות קיימות</span>
+          </label>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shadow-sm cursor-pointer">
+            שמור הגדרות
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Top KPI Dashboard -->
+    <section aria-label="סיכום כספי" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <!-- Card 1: Gross Income + Ceiling Progress -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between lg:col-span-1">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">סה"כ הכנסות ברוטו</span>
+            <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <p id="kpiGross" class="text-2xl font-extrabold text-slate-900 mt-2">0 ₪</p>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100">
+          <div class="flex justify-between text-[11px] font-medium text-slate-500 mb-1">
+            <span>ניצול תקרת עוסק פטור</span>
+            <span id="kpiCeilingPct" class="font-bold text-slate-700">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="kpiCeilingBar" class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="kpiCeilingRemaining" class="text-[11px] text-slate-500 mt-1.5">נותר לתקרה: 120,000 ₪</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Required Income Tax -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">הפרשה למס הכנסה</span>
+            <span id="badgeIncomeTaxPct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">31%</span>
+          </div>
+          <p id="kpiIncomeTax" class="text-2xl font-extrabold text-rose-600 mt-2">0 ₪</p>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-100">לשמירה בצד עבור מס הכנסה</p>
+      </div>
+
+      <!-- Card 3: Required Bituach Leumi -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">הפרשה לביטוח לאומי</span>
+            <span id="badgeBituachLeumiPct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">12%</span>
+          </div>
+          <p id="kpiBituachLeumi" class="text-2xl font-extrabold text-amber-600 mt-2">0 ₪</p>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-100">לשמירה בצד עבור ביטוח לאומי</p>
+      </div>
+
+      <!-- Card 4: Net Income -->
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-100">נטו אמיתי שנשאר בכיס</span>
+            <span class="p-1.5 rounded-lg bg-white/15 text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+          </div>
+          <p id="kpiNet" class="text-2xl font-extrabold text-white mt-2">0 ₪</p>
+        </div>
+        <p class="text-[11px] text-emerald-100 mt-3 pt-2 border-t border-white/15">לאחר ניכוי מס הכנסה וביטוח לאומי</p>
+      </div>
+
+      <!-- Card 5: Balance Remaining to Pay Authorities -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">יתרה להעברה לרשויות</span>
+            <span class="p-1.5 rounded-lg bg-slate-100 text-slate-700">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>
+            </span>
+          </div>
+          <p id="kpiRemainingToPay" class="text-2xl font-extrabold text-slate-900 mt-2">0 ₪</p>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 space-y-0.5">
+          <div class="flex justify-between">
+            <span>יתרת מ"ה:</span>
+            <span id="kpiRemIncomeTax" class="font-semibold text-rose-600">0 ₪</span>
+          </div>
+          <div class="flex justify-between">
+            <span>יתרת ב"ל:</span>
+            <span id="kpiRemBituachLeumi" class="font-semibold text-amber-600">0 ₪</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Middle Section: Add Receipt Form + Authority Payments Tracker -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left/Main Column: New Receipt Entry Form (7 cols) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-sm">+</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">הזנת קבלה חדשה</h2>
+              <p class="text-xs text-slate-500">הזן את פרטי הקבלה לחישוב אוטומטי של ההפרשות</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="receiptForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="recDate" class="block text-xs font-semibold text-slate-700 mb-1">תאריך קבלה</label>
+              <input type="date" id="recDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+
+            <div>
+              <label for="recNumber" class="block text-xs font-semibold text-slate-700 mb-1">מספר קבלה</label>
+              <input type="text" id="recNumber" placeholder="לדוגמה: 1005" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+
+            <div>
+              <label for="recAmount" class="block text-xs font-semibold text-slate-700 mb-1">סכום הקבלה (₪)</label>
+              <input type="number" id="recAmount" step="0.01" min="1" placeholder="0.00" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="recSource" class="block text-xs font-semibold text-slate-700 mb-1">מקור הכנסה / לקוח</label>
+              <select id="recSource" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                <option value="מכבי">מכבי</option>
+                <option value="בית ספר לסיעוד ברזילי">בית ספר לסיעוד ברזילי</option>
+                <option value="בית ספר לסיעוד וולפסון">בית ספר לסיעוד וולפסון</option>
+                <option value="אחר">אחר</option>
+              </select>
+            </div>
+
+            <div id="customSourceWrapper" class="hidden">
+              <label for="recCustomSource" class="block text-xs font-semibold text-slate-700 mb-1">שם הלקוח / פירוט (אחר)</label>
+              <input type="text" id="recCustomSource" placeholder="הזן שם גוף משלם..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+
+            <div id="notesWrapper" class="sm:col-span-1">
+              <label for="recNotes" class="block text-xs font-semibold text-slate-700 mb-1">הערות (אופציונלי)</label>
+              <input type="text" id="recNotes" placeholder="לדוגמה: הרצאה / הדרכה קלינית / ייעוץ" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none" />
+            </div>
+          </div>
+
+          <!-- Real-Time Breakdown Preview Box -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <span class="block text-[11px] text-slate-500">למס הכנסה (<span id="prevTaxPct">31</span>%)</span>
+              <span id="prevTaxAmount" class="text-sm sm:text-base font-bold text-rose-600">0 ₪</span>
+            </div>
+            <div class="border-x border-slate-200">
+              <span class="block text-[11px] text-slate-500">לביטוח לאומי (<span id="prevBlPct">12</span>%)</span>
+              <span id="prevBlAmount" class="text-sm sm:text-base font-bold text-amber-600">0 ₪</span>
+            </div>
+            <div>
+              <span class="block text-[11px] text-slate-500">נטו לכיס</span>
+              <span id="prevNetAmount" class="text-sm sm:text-base font-extrabold text-emerald-600">0 ₪</span>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition shadow-sm cursor-pointer">
+              שמור קבלה והוסף לחישוב
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right Column: Authority Payments / Advances Tracker (5 cols) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">דיווח תשלומים לרשויות</h2>
+              <p class="text-xs text-slate-500">תעד מקדמות ששילמת בפועל כדי לקזז מהיתרה בצד</p>
+            </div>
+          </div>
+
+          <form id="paymentForm" class="space-y-3 mb-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="payDate" class="block text-xs font-semibold text-slate-700 mb-1">תאריך תשלום</label>
+                <input type="date" id="payDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 outline-none" />
+              </div>
+              <div>
+                <label for="payAuthority" class="block text-xs font-semibold text-slate-700 mb-1">גוף מקבל</label>
+                <select id="payAuthority" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 outline-none">
+                  <option value="מס הכנסה">מס הכנסה</option>
+                  <option value="ביטוח לאומי">ביטוח לאומי</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="payAmount" class="block text-xs font-semibold text-slate-700 mb-1">סכום ששולם (₪)</label>
+                <input type="number" id="payAmount" step="0.01" min="1" placeholder="0.00" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:border-blue-500 outline-none" />
+              </div>
+              <div>
+                <label for="payNote" class="block text-xs font-semibold text-slate-700 mb-1">אסמכתא / הערה</label>
+                <input type="text" id="payNote" placeholder="מקדמה דו-חודשית" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 outline-none" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              + תעד תשלום שבוצע לרשויות
+            </button>
+          </form>
+        </div>
+
+        <!-- Recent Authority Payments List -->
+        <div class="border-t border-slate-100 pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700">תשלומים שתועדו השנה:</span>
+            <span id="totalPaidSummary" class="text-xs font-semibold text-slate-500">סה"כ: 0 ₪</span>
+          </div>
+          <div id="paymentsList" class="max-h-44 overflow-y-auto space-y-2 pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Charts & Analytics Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <h3 class="text-base font-bold text-slate-900 mb-1">התפלגות הכנסות לפי מקור</h3>
+        <p class="text-xs text-slate-500 mb-4">פילוח ברוטו בין מכבי, בתי הספר לסיעוד ואחר</p>
+        <div class="relative h-64 w-full flex items-center justify-center">
+          <canvas id="sourceChart"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <h3 class="text-base font-bold text-slate-900 mb-1">הכנסות והפרשות לפי חודשים</h3>
+        <p class="text-xs text-slate-500 mb-4">השוואה חודשית של נטו לכיס מול הפרשות למס הכנסה וביטוח לאומי</p>
+        <div class="relative h-64 w-full">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Receipts Table, Filters & Export/Backup Tools -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-slate-200 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">פירוט קבלות והפרשות</h2>
+            <p class="text-xs text-slate-500">סנן לפי מקור הכנסה או חודש, ערוך קבלות קיימות או ייצא לאקסל</p>
+          </div>
+
+          <!-- Export & Backup Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>ייצוא לאקסל (CSV)</span>
+            </button>
+
+            <button id="backupJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+              <span>גיבוי נתונים</span>
+            </button>
+
+            <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <span>שחזור מגיבוי</span>
+              <input type="file" id="restoreJsonInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Filters Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div>
+            <label for="filterSource" class="block text-[11px] font-semibold text-slate-500 mb-1">סינון לפי מקור הכנסה</label>
+            <select id="filterSource" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:border-blue-500 outline-none">
+              <option value="ALL">כל מקורות ההכנסה</option>
+              <option value="מכבי">מכבי</option>
+              <option value="בית ספר לסיעוד ברזילי">בית ספר לסיעוד ברזילי</option>
+              <option value="בית ספר לסיעוד וולפסון">בית ספר לסיעוד וולפסון</option>
+              <option value="אחר">אחר</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterMonth" class="block text-[11px] font-semibold text-slate-500 mb-1">סינון לפי חודש</label>
+            <select id="filterMonth" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:border-blue-500 outline-none">
+              <option value="ALL">כל החודשים</option>
+              <option value="01">ינואר</option>
+              <option value="02">פברואר</option>
+              <option value="03">מרץ</option>
+              <option value="04">אפריל</option>
+              <option value="05">מאי</option>
+              <option value="06">יוני</option>
+              <option value="07">יולי</option>
+              <option value="08">אוגוסט</option>
+              <option value="09">ספטמבר</option>
+              <option value="10">אוקטובר</option>
+              <option value="11">נובמבר</option>
+              <option value="12">דצמבר</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterSearch" class="block text-[11px] font-semibold text-slate-500 mb-1">חיפוש חופשי (מס' קבלה / הערה)</label>
+            <input type="text" id="filterSearch" placeholder="חפש קבלה..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:border-blue-500 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+              <th class="py-3.5 px-4">תאריך</th>
+              <th class="py-3.5 px-4">מס' קבלה</th>
+              <th class="py-3.5 px-4">מקור הכנסה</th>
+              <th class="py-3.5 px-4">סכום ברוטו</th>
+              <th class="py-3.5 px-4 text-rose-700">מס הכנסה</th>
+              <th class="py-3.5 px-4 text-amber-700">ביטוח לאומי</th>
+              <th class="py-3.5 px-4 text-emerald-700">נטו לכיס</th>
+              <th class="py-3.5 px-4">הערות</th>
+              <th class="py-3.5 px-4 text-center">פעולות</th>
+            </tr>
+          </thead>
+          <tbody id="receiptsTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Populated dynamically -->
+          </tbody>
+          <tfoot id="receiptsTableFoot" class="bg-slate-900 text-white font-bold text-sm">
+            <!-- Summary row populated dynamically -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+      <p>כל הנתונים נשמרים מקומית על המחשב/המכשיר שלך בלבד (LocalStorage) לפרטיות מלאה.</p>
+      <p>מומלץ לבצע גיבוי תקופתי באמצעות כפתור "גיבוי נתונים".</p>
+    </div>
+  </footer>
+
+  <!-- Edit Receipt Modal -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">עריכת קבלה</h3>
+        <button id="closeEditModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="editReceiptForm" class="space-y-4">
+        <input type="hidden" id="editRecId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editRecDate" class="block text-xs font-semibold text-slate-700 mb-1">תאריך</label>
+            <input type="date" id="editRecDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="editRecNumber" class="block text-xs font-semibold text-slate-700 mb-1">מספר קבלה</label>
+            <input type="text" id="editRecNumber" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editRecSource" class="block text-xs font-semibold text-slate-700 mb-1">מקור הכנסה</label>
+            <select id="editRecSource" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none focus:border-blue-500">
+              <option value="מכבי">מכבי</option>
+              <option value="בית ספר לסיעוד ברזילי">בית ספר לסיעוד ברזילי</option>
+              <option value="בית ספר לסיעוד וולפסון">בית ספר לסיעוד וולפסון</option>
+              <option value="אחר">אחר</option>
+            </select>
+          </div>
+          <div>
+            <label for="editRecAmount" class="block text-xs font-semibold text-slate-700 mb-1">סכום ברוטו (₪)</label>
+            <input type="number" id="editRecAmount" step="0.01" min="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <div id="editCustomSourceWrapper" class="hidden">
+          <label for="editRecCustomSource" class="block text-xs font-semibold text-slate-700 mb-1">פירוט לקוח (אחר)</label>
+          <input type="text" id="editRecCustomSource" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label for="editRecNotes" class="block text-xs font-semibold text-slate-700 mb-1">הערות</label>
+          <input type="text" id="editRecNotes" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelEditBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">ביטול</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold cursor-pointer">שמור שינויים</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (Replaces native confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <h3 id="confirmModalTitle" class="text-lg font-bold text-slate-900">אישור פעולה</h3>
+      <p id="confirmModalMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">ביטול</button>
+        <button type="button" id="confirmAcceptBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">אישור</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Desktop Installation Guide Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">התקנת האפליקציה על המחשב שלך</h3>
+        <button id="closeInstallModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+        <p>כדי להפוך את המערכת לאפליקציה עצמאית עם אייקון בשולחן העבודה (ללא שורת כתובת של דפדפן):</p>
+        <ol class="list-decimal list-inside space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <li><strong>שמירת הקובץ:</strong> שמור קובץ זה במחשב שלך בשם <code class="bg-slate-200 px-1.5 py-0.5 rounded font-mono text-xs">osek-patur.html</code> (למשל בתיקיית המסמכים).</li>
+          <li><strong>פתיחה בדפדפן:</strong> פתח את הקובץ בדפדפן <strong>Google Chrome</strong> או <strong>Microsoft Edge</strong>.</li>
+          <li><strong>יצירת אפליקציה בשולחן העבודה:</strong>
+            <ul class="list-disc list-inside pr-4 mt-1 text-xs text-slate-600 space-y-1">
+              <li>ב-<strong>Chrome</strong>: לחץ על שלוש הנקודות בצד שמאל למעלה ← <strong>העברה, שמירה ושיתוף (Cast, save, and share)</strong> ← <strong>יצירת קיצור דרך (Create shortcut)</strong> ← סמן <strong>"פתח כחלון" (Open as window)</strong> ולחץ יצירה.</li>
+              <li>ב-<strong>Edge</strong>: לחץ על שלוש הנקודות ← <strong>אפליקציות (Apps)</strong> ← <strong>התקן אתר זה כאפליקציה</strong>.</li>
+            </ul>
+          </li>
+        </ol>
+        <div id="nativeInstallPromptArea" class="hidden pt-2">
+          <button id="triggerNativeInstallBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm cursor-pointer">
+            התקן עכשיו בלחיצה אחת
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="button" id="okInstallModalBtn" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold cursor-pointer">הבנתי, תודה</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Storage Keys & Default State ---
+      const STORAGE_KEY = 'osek_patur_app_v1';
+      const CURRENT_YEAR = new Date().getFullYear();
+
+      const DEFAULT_STATE = {
+        settings: {
+          incomeTaxPct: 31,
+          bituachLeumiPct: 12,
+          annualCeiling: 120000
+        },
+        isSampleData: true,
+        receipts: [
+          {
+            id: 'sample-1',
+            date: `${CURRENT_YEAR}-01-15`,
+            number: '1001',
+            source: 'מכבי',
+            customSource: '',
+            amount: 3200,
+            incomeTaxPct: 31,
+            bituachLeumiPct: 12,
+            notes: 'ייעוץ מקצועי - ינואר'
+          },
+          {
+            id: 'sample-2',
+            date: `${CURRENT_YEAR}-02-10`,
+            number: '1002',
+            source: 'בית ספר לסיעוד ברזילי',
+            customSource: '',
+            amount: 4500,
+            incomeTaxPct: 31,
+            bituachLeumiPct: 12,
+            notes: 'הוראה והדרכה קלינית'
+          },
+          {
+            id: 'sample-3',
+            date: `${CURRENT_YEAR}-03-05`,
+            number: '1003',
+            source: 'בית ספר לסיעוד וולפסון',
+            customSource: '',
+            amount: 3800,
+            incomeTaxPct: 31,
+            bituachLeumiPct: 12,
+            notes: 'הרצאות קורס על-בסיסי'
+          },
+          {
+            id: 'sample-4',
+            date: `${CURRENT_YEAR}-03-22`,
+            number: '1004',
+            source: 'אחר',
+            customSource: 'הרצאת אורח - מכללה אקדמית',
+            amount: 1500,
+            incomeTaxPct: 31,
+            bituachLeumiPct: 12,
+            notes: 'סדנה חד פעמית'
+          }
+        ],
+        payments: [
+          {
+            id: 'pay-sample-1',
+            date: `${CURRENT_YEAR}-02-15`,
+            authority: 'מס הכנסה',
+            amount: 1200,
+            note: 'מקדמה ינואר-פברואר'
+          },
+          {
+            id: 'pay-sample-2',
+            date: `${CURRENT_YEAR}-02-15`,
+            authority: 'ביטוח לאומי',
+            amount: 550,
+            note: 'תשלום דו-חודשי'
+          }
+        ]
+      };
+
+      let appState = loadState();
+      let selectedYear = String(CURRENT_YEAR);
+      let sourceChartInstance = null;
+      let monthlyChartInstance = null;
+      let deferredInstallPrompt = null;
+
+      // --- State Persistence ---
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            saveState(DEFAULT_STATE);
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          }
+          const parsed = JSON.parse(raw);
+          return {
+            settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+            isSampleData: Boolean(parsed.isSampleData),
+            receipts: Array.isArray(parsed.receipts) ? parsed.receipts : [],
+            payments: Array.isArray(parsed.payments) ? parsed.payments : []
+          };
+        } catch (err) {
+          console.error('Error loading state:', err);
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState(stateToSave = appState) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+        } catch (err) {
+          showToast('שגיאה בשמירת הנתונים בדפדפן', 'error');
+        }
+      }
+
+      // --- Formatting Helpers ---
+      function formatCurrency(num) {
+        const val = Number(num) || 0;
+        return new Intl.NumberFormat('he-IL', {
+          style: 'currency',
+          currency: 'ILS',
+          maximumFractionDigits: 0
+        }).format(val);
+      }
+
+      function formatCurrencyExact(num) {
+        const val = Number(num) || 0;
+        return new Intl.NumberFormat('he-IL', {
+          style: 'currency',
+          currency: 'ILS',
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2
+        }).format(val);
+      }
+
+      function formatDateHebrew(isoDate) {
+        if (!isoDate) return '';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      function getTodayISO() {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function calculateBreakdown(amount, incTaxPct, blPct) {
+        const gross = Number(amount) || 0;
+        const incomeTax = gross * (Number(incTaxPct) / 100);
+        const bituachLeumi = gross * (Number(blPct) / 100);
+        const net = gross - incomeTax - bituachLeumi;
+        return { gross, incomeTax, bituachLeumi, net };
+      }
+
+      // --- Toast & Custom Confirm Modal ---
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-slate-900 text-white border-emerald-500',
+          error: 'bg-rose-900 text-white border-rose-400',
+          info: 'bg-blue-900 text-white border-blue-400'
+        };
+        toast.className = `pointer-events-auto border-r-4 ${colors[type] || colors.success} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between transition-all duration-300`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function showConfirmDialog(title, message, onConfirm) {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        modal.classList.remove('hidden');
+
+        const acceptBtn = document.getElementById('confirmAcceptBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+
+        function cleanup() {
+          modal.classList.add('hidden');
+          acceptBtn.removeEventListener('click', handleAccept);
+          cancelBtn.removeEventListener('click', handleCancel);
+        }
+
+        function handleAccept() {
+          cleanup();
+          onConfirm();
+        }
+
+        function handleCancel() {
+          cleanup();
+        }
+
+        acceptBtn.addEventListener('click', handleAccept);
+        cancelBtn.addEventListener('click', handleCancel);
+      }
+
+      // --- Year Selector Initialization ---
+      function populateYearSelector() {
+        const select = document.getElementById('globalYearSelect');
+        const years = new Set([CURRENT_YEAR, CURRENT_YEAR - 1, CURRENT_YEAR + 1]);
+        appState.receipts.forEach(r => {
+          if (r.date && r.date.length >= 4) years.add(Number(r.date.slice(0, 4)));
+        });
+        appState.payments.forEach(p => {
+          if (p.date && p.date.length >= 4) years.add(Number(p.date.slice(0, 4)));
+        });
+
+        const sortedYears = Array.from(years).sort((a, b) => b - a);
+        select.innerHTML = '';
+        sortedYears.forEach(yr => {
+          const opt = document.createElement('option');
+          opt.value = String(yr);
+          opt.textContent = String(yr);
+          if (String(yr) === selectedYear) opt.selected = true;
+          select.appendChild(opt);
+        });
+      }
+
+      // --- Suggest Next Receipt Number ---
+      function suggestNextReceiptNumber() {
+        const input = document.getElementById('recNumber');
+        if (!appState.receipts.length) {
+          input.value = '1001';
+          return;
+        }
+        let maxNum = 1000;
+        appState.receipts.forEach(r => {
+          const parsed = parseInt(String(r.number).replace(/\D/g, ''), 10);
+          if (!isNaN(parsed) && parsed > maxNum) {
+            maxNum = parsed;
+          }
+        });
+        input.value = String(maxNum + 1);
+      }
+
+      // --- Update Real-time Preview in Add Receipt Form ---
+      function updateReceiptFormPreview() {
+        const amount = parseFloat(document.getElementById('recAmount').value) || 0;
+        const { incomeTaxPct, bituachLeumiPct } = appState.settings;
+        const { incomeTax, bituachLeumi, net } = calculateBreakdown(amount, incomeTaxPct, bituachLeumiPct);
+
+        document.getElementById('prevTaxPct').textContent = incomeTaxPct;
+        document.getElementById('prevBlPct').textContent = bituachLeumiPct;
+        document.getElementById('prevTaxAmount').textContent = formatCurrencyExact(incomeTax);
+        document.getElementById('prevBlAmount').textContent = formatCurrencyExact(bituachLeumi);
+        document.getElementById('prevNetAmount').textContent = formatCurrencyExact(net);
+      }
+
+      // --- Render Dashboard KPIs ---
+      function renderDashboard() {
+        const yearReceipts = appState.receipts.filter(r => r.date && r.date.startsWith(selectedYear));
+        const yearPayments = appState.payments.filter(p => p.date && p.date.startsWith(selectedYear));
+
+        let totalGross = 0;
+        let totalReqIncomeTax = 0;
+        let totalReqBituachLeumi = 0;
+        let totalNet = 0;
+
+        yearReceipts.forEach(r => {
+          const calc = calculateBreakdown(r.amount, r.incomeTaxPct, r.bituachLeumiPct);
+          totalGross += calc.gross;
+          totalReqIncomeTax += calc.incomeTax;
+          totalReqBituachLeumi += calc.bituachLeumi;
+          totalNet += calc.net;
+        });
+
+        let paidIncomeTax = 0;
+        let paidBituachLeumi = 0;
+        yearPayments.forEach(p => {
+          if (p.authority === 'מס הכנסה') paidIncomeTax += Number(p.amount) || 0;
+          if (p.authority === 'ביטוח לאומי') paidBituachLeumi += Number(p.amount) || 0;
+        });
+
+        const remIncomeTax = Math.max(0, totalReqIncomeTax - paidIncomeTax);
+        const remBituachLeumi = Math.max(0, totalReqBituachLeumi - paidBituachLeumi);
+        const totalRemaining = remIncomeTax + remBituachLeumi;
+
+        const ceiling = Number(appState.settings.annualCeiling) || 120000;
+        const ceilingPct = Math.min(100, Math.round((totalGross / ceiling) * 100));
+        const remainingCeiling = ceiling - totalGross;
+
+        document.getElementById('kpiGross').textContent = formatCurrency(totalGross);
+        document.getElementById('kpiCeilingPct').textContent = `${ceilingPct}%`;
+        const bar = document.getElementById('kpiCeilingBar');
+        bar.style.width = `${ceilingPct}%`;
+        bar.className = `h-2 rounded-full transition-all duration-500 ${
+          ceilingPct >= 90 ? 'bg-rose-600' : ceilingPct >= 75 ? 'bg-amber-500' : 'bg-blue-600'
+        }`;
+
+        const remTextEl = document.getElementById('kpiCeilingRemaining');
+        if (remainingCeiling >= 0) {
+          remTextEl.textContent = `נותר לתקרה: ${formatCurrency(remainingCeiling)}`;
+          remTextEl.className = 'text-[11px] text-slate-500 mt-1.5';
+        } else {
+          remTextEl.textContent = `חריגה מהתקרה ב-${formatCurrency(Math.abs(remainingCeiling))}!`;
+          remTextEl.className = 'text-[11px] font-bold text-rose-600 mt-1.5';
+        }
+
+        document.getElementById('badgeIncomeTaxPct').textContent = `${appState.settings.incomeTaxPct}%`;
+        document.getElementById('badgeBituachLeumiPct').textContent = `${appState.settings.bituachLeumiPct}%`;
+
+        document.getElementById('kpiIncomeTax').textContent = formatCurrency(totalReqIncomeTax);
+        document.getElementById('kpiBituachLeumi').textContent = formatCurrency(totalReqBituachLeumi);
+        document.getElementById('kpiNet').textContent = formatCurrency(totalNet);
+
+        document.getElementById('kpiRemainingToPay').textContent = formatCurrency(totalRemaining);
+        document.getElementById('kpiRemIncomeTax').textContent = formatCurrency(remIncomeTax);
+        document.getElementById('kpiRemBituachLeumi').textContent = formatCurrency(remBituachLeumi);
+
+        // Sample banner toggle
+        const sampleBanner = document.getElementById('sampleDataBanner');
+        if (appState.isSampleData && appState.receipts.length > 0) {
+          sampleBanner.classList.remove('hidden');
+        } else {
+          sampleBanner.classList.add('hidden');
+        }
+      }
+
+      // --- Render Authority Payments List ---
+      function renderPaymentsList() {
+        const listEl = document.getElementById('paymentsList');
+        const yearPayments = appState.payments
+          .filter(p => p.date && p.date.startsWith(selectedYear))
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        const totalPaid = yearPayments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+        document.getElementById('totalPaidSummary').textContent = `סה"כ שולם: ${formatCurrency(totalPaid)}`;
+
+        if (yearPayments.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">טרם תועדו תשלומים לרשויות לשנת ${selectedYear}</p>`;
+          return;
+        }
+
+        listEl.innerHTML = yearPayments.map(p => {
+          const isIncomeTax = p.authority === 'מס הכנסה';
+          const badgeClass = isIncomeTax ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+          return `
+            <div class="flex items-center justify-between bg-slate-50 hover:bg-slate-100 rounded-xl px-3 py-2 border border-slate-200/70 transition">
+              <div class="space-y-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${badgeClass}">${escapeHtml(p.authority)}</span>
+                  <span class="text-xs font-bold text-slate-900">${formatCurrencyExact(p.amount)}</span>
+                </div>
+                <p class="text-[11px] text-slate-500">${formatDateHebrew(p.date)}${p.note ? ' • ' + escapeHtml(p.note) : ''}</p>
+              </div>
+              <button type="button" data-delete-payment="${p.id}" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer" title="מחק תשלום">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // --- Render Receipts Table ---
+      function getFilteredReceipts() {
+        const sourceFilter = document.getElementById('filterSource').value;
+        const monthFilter = document.getElementById('filterMonth').value;
+        const searchFilter = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+        return appState.receipts
+          .filter(r => r.date && r.date.startsWith(selectedYear))
+          .filter(r => sourceFilter === 'ALL' || r.source === sourceFilter)
+          .filter(r => {
+            if (monthFilter === 'ALL') return true;
+            const m = r.date.split('-')[1];
+            return m === monthFilter;
+          })
+          .filter(r => {
+            if (!searchFilter) return true;
+            const hay = `${r.number} ${r.source} ${r.customSource || ''} ${r.notes || ''}`.toLowerCase();
+            return hay.includes(searchFilter);
+          })
+          .sort((a, b) => b.date.localeCompare(a.date) || String(b.number).localeCompare(String(a.number)));
+      }
+
+      function renderReceiptsTable() {
+        const tbody = document.getElementById('receiptsTableBody');
+        const tfoot = document.getElementById('receiptsTableFoot');
+        const filtered = getFilteredReceipts();
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="9" class="py-10 text-center text-slate-400 text-sm">
+                לא נמצאו קבלות התואמות לסינון הנוכחי לשנת ${selectedYear}.
+              </td>
+            </tr>
+          `;
+          tfoot.innerHTML = '';
+          return;
+        }
+
+        let sumGross = 0;
+        let sumTax = 0;
+        let sumBl = 0;
+        let sumNet = 0;
+
+        tbody.innerHTML = filtered.map(r => {
+          const calc = calculateBreakdown(r.amount, r.incomeTaxPct, r.bituachLeumiPct);
+          sumGross += calc.gross;
+          sumTax += calc.incomeTax;
+          sumBl += calc.bituachLeumi;
+          sumNet += calc.net;
+
+          const sourceLabel = r.source === 'אחר' && r.customSource
+            ? `אחר (${escapeHtml(r.customSource)})`
+            : escapeHtml(r.source);
+
+          const badgeColors = {
+            'מכבי': 'bg-blue-50 text-blue-700 border-blue-200',
+            'בית ספר לסיעוד ברזילי': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            'בית ספר לסיעוד וולפסון': 'bg-purple-50 text-purple-700 border-purple-200',
+            'אחר': 'bg-slate-100 text-slate-700 border-slate-200'
+          };
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition">
+              <td class="py-3 px-4 whitespace-nowrap text-slate-600">${formatDateHebrew(r.date)}</td>
+              <td class="py-3 px-4 whitespace-nowrap font-mono font-semibold text-slate-800">#${escapeHtml(r.number)}</td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-lg border ${badgeColors[r.source] || badgeColors['אחר']}">
+                  ${sourceLabel}
+                </span>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-900">${formatCurrencyExact(calc.gross)}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-rose-600 font-medium" title="${r.incomeTaxPct}%">
+                ${formatCurrencyExact(calc.incomeTax)}
+                <span class="text-[10px] text-slate-400 block">${r.incomeTaxPct}%</span>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap text-amber-600 font-medium" title="${r.bituachLeumiPct}%">
+                ${formatCurrencyExact(calc.bituachLeumi)}
+                <span class="text-[10px] text-slate-400 block">${r.bituachLeumiPct}%</span>
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap font-extrabold text-emerald-600">${formatCurrencyExact(calc.net)}</td>
+              <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate" title="${escapeHtml(r.notes || '')}">${escapeHtml(r.notes || '—')}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-center">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-edit-receipt="${r.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer" title="ערוך קבלה">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                  </button>
+                  <button type="button" data-delete-receipt="${r.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="מחק קבלה">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="3" class="py-3.5 px-4 text-xs sm:text-sm">סה"כ לתצוגה הנוכחית (${filtered.length} קבלות)</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${formatCurrencyExact(sumGross)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-rose-300">${formatCurrencyExact(sumTax)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-amber-300">${formatCurrencyExact(sumBl)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-emerald-300">${formatCurrencyExact(sumNet)}</td>
+            <td colspan="2"></td>
+          </tr>
+        `;
+      }
+
+      // --- Render Charts (Chart.js) ---
+      function renderCharts() {
+        const yearReceipts = appState.receipts.filter(r => r.date && r.date.startsWith(selectedYear));
+
+        // 1. Source Distribution Doughnut Chart
+        const sources = ['מכבי', 'בית ספר לסיעוד ברזילי', 'בית ספר לסיעוד וולפסון', 'אחר'];
+        const sourceTotals = sources.map(src =>
+          yearReceipts
+            .filter(r => r.source === src)
+            .reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
+        );
+
+        const sourceCtx = document.getElementById('sourceChart').getContext('2d');
+        if (sourceChartInstance) sourceChartInstance.destroy();
+
+        sourceChartInstance = new Chart(sourceCtx, {
+          type: 'doughnut',
+          data: {
+            labels: sources,
+            datasets: [{
+              data: sourceTotals,
+              backgroundColor: ['#2563eb', '#4f46e5', '#9333ea', '#64748b'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  font: { family: 'Heebo', size: 12 },
+                  padding: 14
+                }
+              },
+              tooltip: {
+                rtl: true,
+                textDirection: 'rtl',
+                callbacks: {
+                  label: (ctx) => ` ${ctx.label}: ${formatCurrency(ctx.raw)}`
+                }
+              }
+            }
+          }
+        });
+
+        // 2. Monthly Stacked Bar Chart (Net vs Income Tax vs Bituach Leumi)
+        const monthLabels = ['ינו', 'פבר', 'מרץ', 'אפר', 'מאי', 'יונ', 'יול', 'אוג', 'ספט', 'אוק', 'נוב', 'דצמ'];
+        const netData = new Array(12).fill(0);
+        const taxData = new Array(12).fill(0);
+        const blData = new Array(12).fill(0);
+
+        yearReceipts.forEach(r => {
+          const monthIdx = parseInt(r.date.split('-')[1], 10) - 1;
+          if (monthIdx >= 0 && monthIdx < 12) {
+            const calc = calculateBreakdown(r.amount, r.incomeTaxPct, r.bituachLeumiPct);
+            netData[monthIdx] += Math.round(calc.net);
+            taxData[monthIdx] += Math.round(calc.incomeTax);
+            blData[monthIdx] += Math.round(calc.bituachLeumi);
+          }
+        });
+
+        const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+        if (monthlyChartInstance) monthlyChartInstance.destroy();
+
+        monthlyChartInstance = new Chart(monthlyCtx, {
+          type: 'bar',
+          data: {
+            labels: monthLabels,
+            datasets: [
+              {
+                label: 'נטו לכיס',
+                data: netData,
+                backgroundColor: '#10b981',
+                borderRadius: 4
+              },
+              {
+                label: 'מס הכנסה',
+                data: taxData,
+                backgroundColor: '#f43f5e',
+                borderRadius: 4
+              },
+              {
+                label: 'ביטוח לאומי',
+                data: blData,
+                backgroundColor: '#f59e0b',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                stacked: true,
+                ticks: { font: { family: 'Heebo' } },
+                grid: { display: false }
+              },
+              y: {
+                stacked: true,
+                ticks: {
+                  font: { family: 'Heebo' },
+                  callback: (val) => val.toLocaleString('he-IL') + ' ₪'
+                }
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { font: { family: 'Heebo', size: 12 } }
+              },
+              tooltip: {
+                rtl: true,
+                textDirection: 'rtl',
+                callbacks: {
+                  label: (ctx) => ` ${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // --- Full UI Refresh ---
+      function refreshAll() {
+        populateYearSelector();
+        renderDashboard();
+        renderPaymentsList();
+        renderReceiptsTable();
+        renderCharts();
+        updateReceiptFormPreview();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // --- Event Listeners Setup ---
+      function bindEvents() {
+        // Initial form dates & values
+        document.getElementById('recDate').value = getTodayISO();
+        document.getElementById('payDate').value = getTodayISO();
+        suggestNextReceiptNumber();
+
+        // Populate settings inputs
+        document.getElementById('settingIncomeTaxPct').value = appState.settings.incomeTaxPct;
+        document.getElementById('settingBituachLeumiPct').value = appState.settings.bituachLeumiPct;
+        document.getElementById('settingAnnualCeiling').value = appState.settings.annualCeiling;
+
+        // Global Year Change
+        document.getElementById('globalYearSelect').addEventListener('change', (e) => {
+          selectedYear = e.target.value;
+          refreshAll();
+        });
+
+        // Settings Panel Toggle
+        const settingsPanel = document.getElementById('settingsPanel');
+        document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+          settingsPanel.classList.toggle('hidden');
+        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+          settingsPanel.classList.add('hidden');
+        });
+
+        // Save Settings Form
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newIncTax = parseFloat(document.getElementById('settingIncomeTaxPct').value);
+          const newBlTax = parseFloat(document.getElementById('settingBituachLeumiPct').value);
+          const newCeiling = parseFloat(document.getElementById('settingAnnualCeiling').value);
+          const retroactive = document.getElementById('applyRetroactively').checked;
+
+          appState.settings.incomeTaxPct = newIncTax;
+          appState.settings.bituachLeumiPct = newBlTax;
+          appState.settings.annualCeiling = newCeiling;
+
+          if (retroactive) {
+            appState.receipts.forEach(r => {
+              r.incomeTaxPct = newIncTax;
+              r.bituachLeumiPct = newBlTax;
+            });
+          }
+
+          saveState();
+          refreshAll();
+          settingsPanel.classList.add('hidden');
+          showToast(retroactive ? 'ההגדרות עודכנו וחושבו מחדש על כל הקבלות!' : 'הגדרות המיסוי נשמרו בהצלחה!');
+        });
+
+        // Source dropdown toggle for "אחר"
+        const recSource = document.getElementById('recSource');
+        const customSourceWrapper = document.getElementById('customSourceWrapper');
+        const notesWrapper = document.getElementById('notesWrapper');
+        recSource.addEventListener('change', () => {
+          if (recSource.value === 'אחר') {
+            customSourceWrapper.classList.remove('hidden');
+            document.getElementById('recCustomSource').required = true;
+            notesWrapper.classList.remove('sm:col-span-1');
+            notesWrapper.classList.add('sm:col-span-2');
+          } else {
+            customSourceWrapper.classList.add('hidden');
+            document.getElementById('recCustomSource').required = false;
+            notesWrapper.classList.remove('sm:col-span-2');
+            notesWrapper.classList.add('sm:col-span-1');
+          }
+        });
+
+        // Live preview on amount typing
+        document.getElementById('recAmount').addEventListener('input', updateReceiptFormPreview);
+
+        // Add New Receipt Submit
+        document.getElementById('receiptForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const date = document.getElementById('recDate').value;
+          const number = document.getElementById('recNumber').value.trim();
+          const source = document.getElementById('recSource').value;
+          const customSource = source === 'אחר' ? document.getElementById('recCustomSource').value.trim() : '';
+          const amount = parseFloat(document.getElementById('recAmount').value);
+          const notes = document.getElementById('recNotes').value.trim();
+
+          if (!date || !number || isNaN(amount) || amount <= 0) {
+            showToast('אנא מלא את כל שדות החובה בצורה תקינה', 'error');
+            return;
+          }
+
+          const newReceipt = {
+            id: 'rec-' + Date.now(),
+            date,
+            number,
+            source,
+            customSource,
+            amount,
+            incomeTaxPct: appState.settings.incomeTaxPct,
+            bituachLeumiPct: appState.settings.bituachLeumiPct,
+            notes
+          };
+
+          appState.receipts.push(newReceipt);
+          selectedYear = date.slice(0, 4);
+          saveState();
+
+          // Reset amount & notes, increment receipt number
+          document.getElementById('recAmount').value = '';
+          document.getElementById('recNotes').value = '';
+          document.getElementById('recCustomSource').value = '';
+          suggestNextReceiptNumber();
+          refreshAll();
+          showToast(`קבלה #${number} נוספה בהצלחה!`);
+        });
+
+        // Add Authority Payment Submit
+        document.getElementById('paymentForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const date = document.getElementById('payDate').value;
+          const authority = document.getElementById('payAuthority').value;
+          const amount = parseFloat(document.getElementById('payAmount').value);
+          const note = document.getElementById('payNote').value.trim();
+
+          if (!date || isNaN(amount) || amount <= 0) {
+            showToast('אנא הזן תאריך וסכום תקין', 'error');
+            return;
+          }
+
+          appState.payments.push({
+            id: 'pay-' + Date.now(),
+            date,
+            authority,
+            amount,
+            note
+          });
+
+          selectedYear = date.slice(0, 4);
+          saveState();
+          document.getElementById('payAmount').value = '';
+          document.getElementById('payNote').value = '';
+          refreshAll();
+          showToast(`תשלום של ${formatCurrencyExact(amount)} ל${authority} תועד!`);
+        });
+
+        // Delete Payment Delegation
+        document.getElementById('paymentsList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-delete-payment]');
+          if (!btn) return;
+          const id = btn.getAttribute('data-delete-payment');
+          showConfirmDialog('מחיקת דיווח תשלום', 'האם למחוק תשלום זה מרשימת המקדמות ששולמו לרשויות?', () => {
+            appState.payments = appState.payments.filter(p => p.id !== id);
+            saveState();
+            refreshAll();
+            showToast('התשלום נמחק');
+          });
+        });
+
+        // Table Actions Delegation (Edit & Delete Receipt)
+        document.getElementById('receiptsTableBody').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-delete-receipt]');
+          if (delBtn) {
+            const id = delBtn.getAttribute('data-delete-receipt');
+            const rec = appState.receipts.find(r => r.id === id);
+            showConfirmDialog(
+              'מחיקת קבלה',
+              `האם אתה בטוח שברצונך למחוק את קבלה #${rec ? rec.number : ''}? פעולה זו אינה הפיכה.`,
+              () => {
+                appState.receipts = appState.receipts.filter(r => r.id !== id);
+                saveState();
+                refreshAll();
+                showToast('הקבלה נמחקה בהצלחה');
+              }
+            );
+            return;
+          }
+
+          const editBtn = e.target.closest('[data-edit-receipt]');
+          if (editBtn) {
+            const id = editBtn.getAttribute('data-edit-receipt');
+            openEditModal(id);
+          }
+        });
+
+        // Edit Modal Logic
+        const editModal = document.getElementById('editModal');
+        const editRecSource = document.getElementById('editRecSource');
+        const editCustomWrapper = document.getElementById('editCustomSourceWrapper');
+
+        editRecSource.addEventListener('change', () => {
+          if (editRecSource.value === 'אחר') {
+            editCustomWrapper.classList.remove('hidden');
+          } else {
+            editCustomWrapper.classList.add('hidden');
+          }
+        });
+
+        function openEditModal(id) {
+          const rec = appState.receipts.find(r => r.id === id);
+          if (!rec) return;
+
+          document.getElementById('editRecId').value = rec.id;
+          document.getElementById('editRecDate').value = rec.date;
+          document.getElementById('editRecNumber').value = rec.number;
+          document.getElementById('editRecSource').value = rec.source;
+          document.getElementById('editRecAmount').value = rec.amount;
+          document.getElementById('editRecCustomSource').value = rec.customSource || '';
+          document.getElementById('editRecNotes').value = rec.notes || '';
+
+          if (rec.source === 'אחר') {
+            editCustomWrapper.classList.remove('hidden');
+          } else {
+            editCustomWrapper.classList.add('hidden');
+          }
+
+          editModal.classList.remove('hidden');
+        }
+
+        document.getElementById('closeEditModalBtn').addEventListener('click', () => editModal.classList.add('hidden'));
+        document.getElementById('cancelEditBtn').addEventListener('click', () => editModal.classList.add('hidden'));
+
+        document.getElementById('editReceiptForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('editRecId').value;
+          const idx = appState.receipts.findIndex(r => r.id === id);
+          if (idx === -1) return;
+
+          const source = document.getElementById('editRecSource').value;
+          appState.receipts[idx] = {
+            ...appState.receipts[idx],
+            date: document.getElementById('editRecDate').value,
+            number: document.getElementById('editRecNumber').value.trim(),
+            source,
+            customSource: source === 'אחר' ? document.getElementById('editRecCustomSource').value.trim() : '',
+            amount: parseFloat(document.getElementById('editRecAmount').value),
+            notes: document.getElementById('editRecNotes').value.trim()
+          };
+
+          saveState();
+          editModal.classList.add('hidden');
+          refreshAll();
+          showToast('הקבלה עודכנה בהצלחה!');
+        });
+
+        // Table Filters
+        document.getElementById('filterSource').addEventListener('change', renderReceiptsTable);
+        document.getElementById('filterMonth').addEventListener('change', renderReceiptsTable);
+        document.getElementById('filterSearch').addEventListener('input', renderReceiptsTable);
+
+        // Clear Sample Data Banner Button
+        document.getElementById('clearSampleDataBtn').addEventListener('click', () => {
+          showConfirmDialog(
+            'מחיקת נתוני דוגמה',
+            'פעולה זו תמחק את קבלות ותשלומי הדוגמה ותאפס את המערכת לנתונים הנקיים שלך. להמשיך?',
+            () => {
+              appState.receipts = [];
+              appState.payments = [];
+              appState.isSampleData = false;
+              saveState();
+              suggestNextReceiptNumber();
+              refreshAll();
+              showToast('נתוני הדוגמה נמחקו! המערכת מוכנה להזנת הנתונים שלך.');
+            }
+          );
+        });
+
+        // Export CSV (UTF-8 with BOM for Hebrew Excel support)
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+          const rows = getFilteredReceipts();
+          if (rows.length === 0) {
+            showToast('אין קבלות לייצוא בתצוגה הנוכחית', 'error');
+            return;
+          }
+
+          const headers = [
+            'תאריך',
+            'מספר קבלה',
+            'מקור הכנסה',
+            'פירוט לקוח (אחר)',
+            'סכום ברוטו (₪)',
+            'אחוז מס הכנסה',
+            'הפרשה למס הכנסה (₪)',
+            'אחוז ביטוח לאומי',
+            'הפרשה לביטוח לאומי (₪)',
+            'נטו לכיס (₪)',
+            'הערות'
+          ];
+
+          const csvLines = [headers.join(',')];
+
+          rows.forEach(r => {
+            const calc = calculateBreakdown(r.amount, r.incomeTaxPct, r.bituachLeumiPct);
+            const line = [
+              formatDateHebrew(r.date),
+              `"${String(r.number).replace(/"/g, '""')}"`,
+              `"${String(r.source).replace(/"/g, '""')}"`,
+              `"${String(r.customSource || '').replace(/"/g, '""')}"`,
+              calc.gross.toFixed(2),
+              `${r.incomeTaxPct}%`,
+              calc.incomeTax.toFixed(2),
+              `${r.bituachLeumiPct}%`,
+              calc.bituachLeumi.toFixed(2),
+              calc.net.toFixed(2),
+              `"${String(r.notes || '').replace(/"/g, '""')}"`
+            ];
+            csvLines.push(line.join(','));
+          });
+
+          const csvContent = '\uFEFF' + csvLines.join('\r\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `קבלות_עוסק_פטור_${selectedYear}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showToast('קובץ האקסל (CSV) ירד למחשב!');
+        });
+
+        // Backup JSON
+        document.getElementById('backupJsonBtn').addEventListener('click', () => {
+          const dataStr = JSON.stringify(appState, null, 2);
+          const blob = new Blob([dataStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `גיבוי_עוסק_פטור_${getTodayISO()}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showToast('קובץ הגיבוי נשמר במחשב שלך');
+        });
+
+        // Restore JSON
+        document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            try {
+              const parsed = JSON.parse(evt.target.result);
+              if (!parsed || !Array.isArray(parsed.receipts)) {
+                throw new Error('מבנה קובץ לא תקין');
+              }
+              showConfirmDialog(
+                'שחזור נתונים מגיבוי',
+                'שחזור מקובץ יחליף את הנתונים הקיימים כעת בדפדפן. האם להמשיך?',
+                () => {
+                  appState = {
+                    settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+                    isSampleData: false,
+                    receipts: parsed.receipts,
+                    payments: Array.isArray(parsed.payments) ? parsed.payments : []
+                  };
+                  saveState();
+                  document.getElementById('settingIncomeTaxPct').value = appState.settings.incomeTaxPct;
+                  document.getElementById('settingBituachLeumiPct').value = appState.settings.bituachLeumiPct;
+                  document.getElementById('settingAnnualCeiling').value = appState.settings.annualCeiling;
+                  suggestNextReceiptNumber();
+                  refreshAll();
+                  showToast('הנתונים שוחזרו בהצלחה מהגיבוי!');
+                }
+              );
+            } catch (err) {
+              showToast('שגיאה בקריאת קובץ הגיבוי. ודא שזהו קובץ JSON תקין.', 'error');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Desktop Installation Guide & PWA Install Prompt
+        const installModal = document.getElementById('installModal');
+        document.getElementById('installHelpBtn').addEventListener('click', () => {
+          installModal.classList.remove('hidden');
+        });
+        document.getElementById('closeInstallModalBtn').addEventListener('click', () => {
+          installModal.classList.add('hidden');
+        });
+        document.getElementById('okInstallModalBtn').addEventListener('click', () => {
+          installModal.classList.add('hidden');
+        });
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          document.getElementById('nativeInstallPromptArea').classList.remove('hidden');
+        });
+
+        document.getElementById('triggerNativeInstallBtn').addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            showToast('האפליקציה הותקנה בהצלחה!');
+            installModal.classList.add('hidden');
+          }
+          deferredInstallPrompt = null;
+        });
+      }
+
+      // --- Initialize App ---
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        refreshAll();
+      });
+    })();
+  </script>
+</body>
+</html>
